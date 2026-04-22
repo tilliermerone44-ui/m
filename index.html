@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mon App Muscu</title>
+    <style>
+        body {
+            background-color: #121212;
+            color: white;
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding-bottom: 100px;
+        }
+
+        /* Menu en bas avec bulles transparentes */
+        nav {
+            position: fixed;
+            bottom: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            background-color: rgba(30, 30, 30, 0.6);
+            backdrop-filter: blur(15px);
+            display: flex;
+            justify-content: space-around;
+            padding: 10px;
+            z-index: 1000;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 40px;
+        }
+
+        nav a {
+            color: white;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 0.7em;
+            padding: 12px 15px;
+            background-color: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 25px;
+            transition: 0.3s;
+        }
+
+        nav a.active {
+            color: #121212;
+            background-color: #39ff14;
+            border-color: #39ff14;
+            box-shadow: 0 0 15px #39ff14;
+        }
+
+        .container { padding: 20px; max-width: 600px; margin: auto; }
+        .page { display: none; }
+        .page.active { display: block; }
+
+        h1 { text-align: center; font-style: italic; font-weight: bold; margin-bottom: 25px; }
+
+        /* Rectangles Néons */
+        .seance-card {
+            border: 3px solid transparent;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            background-color: #1e1e1e;
+        }
+
+        .neon-red { border-color: #ff0000; box-shadow: 0 0 10px #ff0000; }
+        .neon-blue { border-color: #0084ff; box-shadow: 0 0 10px #0084ff; }
+        .neon-green { border-color: #39ff14; box-shadow: 0 0 10px #39ff14; }
+        .neon-yellow { border-color: #ffff00; box-shadow: 0 0 10px #ffff00; }
+
+        /* Accordéons pour les Perfs */
+        .collapsible {
+            background-color: rgba(255, 255, 255, 0.05);
+            color: white;
+            cursor: pointer;
+            padding: 18px;
+            width: 100%;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            text-align: center;
+            font-size: 1.1em;
+            font-weight: bold;
+            font-style: italic;
+            border-radius: 15px;
+            margin-bottom: 10px;
+        }
+
+        .content {
+            display: none;
+            padding: 10px;
+            margin-bottom: 20px;
+        }
+
+        /* Inputs */
+        .exercise-label { font-style: italic; color: #aaa; display: block; margin: 15px 0 5px 5px; }
+        .perf-box {
+            background: #222;
+            border: 1px solid #444;
+            color: #39ff14;
+            padding: 12px;
+            border-radius: 10px;
+            width: 100%;
+            margin-bottom: 8px;
+            box-sizing: border-box;
+            font-size: 1em;
+        }
+
+        /* Bouton Valider */
+        .btn-validate {
+            background-color: #39ff14;
+            color: black;
+            border: none;
+            padding: 20px;
+            width: 100%;
+            border-radius: 15px;
+            font-weight: bold;
+            font-size: 1.1em;
+            margin-top: 20px;
+            box-shadow: 0 0 15px rgba(57, 255, 20, 0.4);
+        }
+
+        .stat-card {
+            background: #1e1e1e;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            border-left: 5px solid #39ff14;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        
+        <div id="page-entrainement" class="page active">
+            <h1>MON ENTRAÎNEMENT</h1>
+            <div id="training-list"></div>
+        </div>
+
+        <div id="page-perf" class="page">
+            <h1>PERFORMANCES</h1>
+            <div id="perf-accordion"></div>
+            <button class="btn-validate" onclick="validateSession()">TERMINER ET VALIDER LA SÉANCE</button>
+        </div>
+
+        <div id="page-stats" class="page">
+            <h1>STATS (PRÉCÉDENT)</h1>
+            <div id="stats-list">
+                <p style="text-align:center; color:#666; margin-top:50px;">Aucun historique pour le moment.</p>
+            </div>
+        </div>
+
+    </div>
+
+    <nav>
+        <a href="#" onclick="showPage('entrainement')" id="link-entrainement" class="active">TRAINING</a>
+        <a href="#" onclick="showPage('perf')" id="link-perf">PERFS</a>
+        <a href="#" onclick="showPage('stats')" id="link-stats">STATS</a>
+    </nav>
+
+    <script>
+        const workoutData = {
+            "SÉANCE PUSH": { color: "neon-red", exercises: ["Machine Dips", "Chest Press Couché", "Pec Fly", "Développé Militaire", "Élévations Latérales", "Extension Triceps", "Overhead à la Poulie"] },
+            "SÉANCE PULL": { color: "neon-blue", exercises: ["Tirage Vertical (prise large)", "Tirage Vertical (prise serrée)", "Tirage Horizontal", "Curl Barre Poulie", "Curl Corde Poulie", "Bayesian Curl"] },
+            "SÉANCE UPPER": { color: "neon-green", exercises: ["Pec Fly", "Tirage Vertical", "Élévations Latérales", "Curl Barre Poulie", "Extension Triceps"] },
+            "SÉANCE LEGS": { color: "neon-yellow", exercises: ["5 Minutes de Vélo", "Leg Press", "Leg Extension", "Prone Leg Curl", "Machine Adducteur", "1 Minute Gainage", "15 Relevées de Jambes", "10 Descente Obliques", "Curl et Extension Poignets"] }
+        };
+
+        const specialExos = ["5 Minutes de Vélo", "1 Minute Gainage", "15 Relevées de Jambes", "10 Descente Obliques"];
+
+        function init() {
+            renderTraining();
+            renderPerfAccordion();
+            loadSavedInputs();
+            loadStats();
+        }
+
+        function renderTraining() {
+            let html = "";
+            for (let title in workoutData) {
+                html += `<div class="seance-card ${workoutData[title].color}">
+                    <div style="text-align:center; font-weight:bold; font-style:italic; font-size:1.5em; margin-bottom:15px;">${title}</div>`;
+                workoutData[title].exercises.forEach(ex => {
+                    let suffix = specialExos.includes(ex) ? "" : " : 3 séries de 6 à 8 répétitions";
+                    html += `<div style="margin-bottom:8px; font-style:italic; color:#ddd;">${ex}${suffix}</div>`;
+                });
+                html += `</div>`;
+            }
+            document.getElementById('training-list').innerHTML = html;
+        }
+
+        function renderPerfAccordion() {
+            let html = "";
+            for (let title in workoutData) {
+                html += `<button class="collapsible">${title}</button>
+                <div class="content">
+                    ${workoutData[title].exercises.map(ex => `
+                        <span class="exercise-label">${ex}</span>
+                        <input type="text" class="perf-box" id="${title}-${ex}-1" placeholder="... répétitions à ... kg" oninput="saveData(this)">
+                        <input type="text" class="perf-box" id="${title}-${ex}-2" placeholder="... répétitions à ... kg" oninput="saveData(this)">
+                        <input type="text" class="perf-box" id="${title}-${ex}-3" placeholder="... répétitions à ... kg" oninput="saveData(this)">
+                    `).join('')}
+                </div>`;
+            }
+            document.getElementById('perf-accordion').innerHTML = html;
+
+            document.querySelectorAll(".collapsible").forEach(btn => {
+                btn.addEventListener("click", function() {
+                    this.classList.toggle("active");
+                    let content = this.nextElementSibling;
+                    content.style.display = (content.style.display === "block") ? "none" : "block";
+                });
+            });
+        }
+
+        function saveData(el) { localStorage.setItem(el.id, el.value); }
+
+        function loadSavedInputs() {
+            document.querySelectorAll(".perf-box").forEach(input => {
+                input.value = localStorage.getItem(input.id) || "";
+            });
+        }
+
+        function validateSession() {
+            if(confirm("Valider et réinitialiser les séances ? (Enregistré dans STATS)")) {
+                let currentSession = {};
+                document.querySelectorAll(".perf-box").forEach(input => {
+                    if(input.value) currentSession[input.id] = input.value;
+                    // Reset
+                    input.value = "";
+                    localStorage.removeItem(input.id);
+                });
+                localStorage.setItem("old_stats", JSON.stringify(currentSession));
+                loadStats();
+                alert("Données transférées en STATS et application remise à zéro !");
+            }
+        }
+
+        function loadStats() {
+            const stats = JSON.parse(localStorage.getItem("old_stats"));
+            if (!stats) return;
+            let html = "<h3>Dernières performances :</h3>";
+            for (let id in stats) {
+                let name = id.split('-')[1];
+                let set = id.split('-')[2];
+                html += `<div class="stat-card"><b>${name} (Série ${set})</b><br>${stats[id]}</div>`;
+            }
+            document.getElementById('stats-list').innerHTML = html;
+        }
+
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById('page-' + pageId).classList.add('active');
+            document.querySelectorAll('nav a').forEach(a => a.classList.remove('active'));
+            document.getElementById('link-' + pageId).classList.add('active');
+            window.scrollTo(0, 0);
+        }
+
+        init();
+    </script>
+</body>
+</html>
